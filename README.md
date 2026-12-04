@@ -54,3 +54,9 @@ Optional Qwen: `pip install torch transformers accelerate`, then tick the sideba
 | agents10k.py | ValueAgent, PolicyAgent, EntropyAgent, QwenAgent |
 | evaluate10k.py | paired evaluation, confidence intervals, verdict |
 | app_10k.py / train_10k.py | Streamlit UI / command line |
+
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+python -m pip install transformers accelerate
+
+python train_10k.py
+python train_10k.py --qwen --qwen-words 50
