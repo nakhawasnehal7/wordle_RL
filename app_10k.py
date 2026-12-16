@@ -274,7 +274,9 @@ def new_game():
     if mode == CLASSIC:
         pool, answers = get_classic()
         key = "classic"
-        secret = int(random.choice(answers))
+        #secret = int(random.choice(answers))
+
+        secret = int(answers[random.randrange(len(answers))])
     else:
         pool, answers, key = get_pool(n_words), None, n_words
         secret = random.randrange(pool.n)
