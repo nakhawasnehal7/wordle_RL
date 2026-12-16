@@ -8,7 +8,7 @@
 Training is written as a generator: every `tick` episodes it yields a dict of live statistics, so the
 Streamlit UI can redraw while the agents learn.
 """
-import platform, time, warnings
+import pickle, platform, time, warnings
 import numpy as np
 from wordle10k import WordleEnv, K, PHI_DIM
 from policy_gradient import MLP, Adam, masked_softmax, entropy_grad, returns_to_go
@@ -31,6 +31,21 @@ class ValueAgent:
 
     def act(self, env, obs):                                         # frozen, greedy
         return int(obs.short[int(np.argmax(obs.phi @ self.w))])
+
+    def save(self, path, n_words):
+        """Write the trained weights to a .pkl file. n_words = pool size used in training (features depend on it)."""
+        with open(path, "wb") as f:
+            pickle.dump(dict(kind="value", w=self.w, n_words=n_words, alpha=self.alpha, gamma=self.gamma,
+                             eps_start=self.eps_start, eps_end=self.eps_end, seed=self.seed,
+                             train_time=self.train_time, episodes=self.episodes), f)
+
+    @classmethod
+    def load(cls, path):
+        with open(path, "rb") as f:
+            d = pickle.load(f)
+        a = cls(d["alpha"], d["gamma"], d["eps_start"], d["eps_end"], d["seed"])
+        a.w, a.train_time, a.episodes, a.n_words = np.asarray(d["w"]), d["train_time"], d["episodes"], d["n_words"]
+        return a
 
     def train(self, env, secrets, episodes, tick=64):
         rng, done_eps = np.random.default_rng(self.seed), 0
@@ -82,6 +97,27 @@ class PolicyAgent:
 
     def act(self, env, obs):                                            # frozen, greedy
         return int(obs.short[int(np.argmax(self.scores(obs.phi)))])
+
+    def save(self, path, n_words):
+        """Write actor (+ critic) weights to a .pkl file. n_words = pool size used in training."""
+        with open(path, "wb") as f:
+            pickle.dump(dict(kind="policy", algo=self.algo, n_words=n_words, seed=self.seed, hidden=int(self.net.W[0].shape[1]),
+                             lr=self.lr, clip=self.clip, epochs=self.epochs, minibatches=self.minibatches, lam=self.lam,
+                             ent_start=self.ent_start, ent_end=self.ent_end, reward_scale=self.rs,
+                             pi_W=self.net.W, pi_b=self.net.b, vf_W=self.vf.W, vf_b=self.vf.b,
+                             train_time=self.train_time, episodes=self.episodes), f)
+
+    @classmethod
+    def load(cls, path):
+        with open(path, "rb") as f:
+            d = pickle.load(f)
+        a = cls(d["algo"], lr=d["lr"], hidden=d["hidden"], seed=d["seed"], clip=d["clip"], epochs=d["epochs"],
+                minibatches=d["minibatches"], lam=d["lam"], ent_start=d["ent_start"], ent_end=d["ent_end"],
+                reward_scale=d["reward_scale"])
+        a.net.W, a.net.b = [np.asarray(x) for x in d["pi_W"]], [np.asarray(x) for x in d["pi_b"]]
+        a.vf.W, a.vf.b = [np.asarray(x) for x in d["vf_W"]], [np.asarray(x) for x in d["vf_b"]]
+        a.train_time, a.episodes, a.n_words = d["train_time"], d["episodes"], d["n_words"]
+        return a
 
     def _collect(self, env, secrets, rng, n):
         B = dict(phi=[], mask=[], act=[], logp=[], rew=[], ctx=[], ep=[])
@@ -228,3 +264,10 @@ class QwenAgent:
 
     def act(self, env, obs):
         return int(obs.short[int(np.argmax(self.label_scores(env, obs)))])
+
+
+def load_agent(path):
+    """Load any saved agent (value-based or policy-based) from a .pkl file."""
+    with open(path, "rb") as f:
+        kind = pickle.load(f)["kind"]
+    return (ValueAgent if kind == "value" else PolicyAgent).load(path)
