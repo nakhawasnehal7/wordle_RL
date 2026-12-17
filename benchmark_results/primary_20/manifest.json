@@ -1,0 +1,97 @@
+{
+  "created_utc": "2026-12-17T01:22:25.558418+00:00",
+  "settings": {
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "q_episodes": 50000,
+    "out": null,
+    "ppo_iterations": 300,
+    "reinforce_iterations": 600,
+    "results_dir": "results",
+    "qwen": false
+  },
+  "python": "3.14.0 (tags/v3.14.0:ebf955d, Oct  7 2025, 10:15:03) [MSC v.1944 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "AMD64 Family 26 Model 36 Stepping 0, AuthenticAMD",
+  "machine": "AMD64",
+  "packages": {
+    "numpy": "2.3.4",
+    "pandas": "2.3.3",
+    "matplotlib": "3.10.7",
+    "streamlit": "1.57.0",
+    "torch": "2.11.0+cu126",
+    "transformers": "5.7.0",
+    "accelerate": "1.16.0"
+  },
+  "source_and_data_sha256": {
+    "evaluate.py": "6ded47f9df5b0f0148ab77932448e8aa763f962093885b1aa4690cc3679435c5",
+    "experiment_io.py": "69fd09f2dacd301c0fc2a08fe3809be15b88f5cfbbc37b2b113d9d74b93770fe",
+    "players.py": "a1a20b5ca362da6658d8ee66993db46193a0bbe3ef06c1e2b6d98b7adfcdc054",
+    "requirements-llm.txt": "ed04e15e369ac2cb7480fe36a212861b5ed6d43609265db4d0633845e3908d2f",
+    "requirements-tested.txt": "5334f193957798aca956d6e9babc1eb18efd6d10ade61f30c4767815978e1188",
+    "requirements.txt": "a45876d1ccb8b138ccf618e91fe116a58ba8d0feb16262560cf91846c9e9bbb9",
+    "train.py": "b12b9020c219dcd0b4a02b97b7fcbc6ff60819d90a52dbf30c20bae125c19633",
+    "Agent10K\\agents10k.py": "9e039f67bf57bbd378dd39ebef0c83f7500be50d85286aa93b5a7282cef56005",
+    "Agent10K\\app_10k.py": "312d6d3a376f4ee3ba42f748fd84c9c3b972bfbac10e9dc62565ae137c4b9157",
+    "Agent10K\\compare_rl.py": "f52e16a2debad4f6333276a505264b037d42d171e1a05e6c7ef9452a917de462",
+    "Agent10K\\core.py": "012f71242334ce22d0d60ce91438524c331fd6a71c81068fd7070b03b8af2c9a",
+    "Agent10K\\evaluate10k.py": "1348a7be513140a616a9bfa5e9714040d2f6601bb07606d6d8eae590e8089c26",
+    "Agent10K\\policy_gradient.py": "972fd09b7dd47d14382ff8eea15a2e57e875702bd4b3e32b977c5da8580daaa7",
+    "Agent10K\\train_10k.py": "aab2bb16238b6e31a8d6f2754e60a63cd71fb6fe33aa4ffa0c617d0d90e3e23e",
+    "Agent10K\\wordle10k.py": "7ebc8545f707321eec2b49cc7f4d56fcf4fde2dcd8d9b08466e2af49ac34e5f3",
+    "Agent10K\\__init__.py": "c6f3213e15c48c10c81957f5edd08de3919169fad751ed3401e8bef203c8a896",
+    "data\\answers.txt": "d3de47dc8b5a3a6652f389d1a580ff6867a154a5d66dcf5a6d0b4a2a326d3b0f",
+    "data\\valid_guesses.txt": "30153f805375c3de3cf5728e1afc26469d8ddbb2633457c04686212084d30813",
+    "Infer\\infer_10k.py": "08aa622e658c8fad18867b0ff708182211ff37188a17226f0372027c5f08275e",
+    "Infer\\__init__.py": "df1b97982ab8734a8d3f9fe94dc036754cec74094bee80663d2b3a8f6c16d4f5",
+    "Agent10K\\data\\answers.txt": "d3de47dc8b5a3a6652f389d1a580ff6867a154a5d66dcf5a6d0b4a2a326d3b0f",
+    "Agent10K\\data\\valid_guesses.txt": "30153f805375c3de3cf5728e1afc26469d8ddbb2633457c04686212084d30813"
+  },
+  "players": {
+    "Entropy": {
+      "class": "EntropyPlayer",
+      "quantized": null,
+      "model_id": null
+    },
+    "Q-learning": {
+      "class": "QLearningPlayer",
+      "quantized": null,
+      "model_id": null
+    },
+    "REINFORCE": {
+      "class": "PolicyPlayer",
+      "quantized": null,
+      "model_id": null
+    },
+    "PPO": {
+      "class": "PolicyPlayer",
+      "quantized": null,
+      "model_id": null
+    }
+  },
+  "evaluation_words": [
+    "LIGHT",
+    "NIGHT",
+    "RIGHT",
+    "SIGHT",
+    "FIGHT",
+    "MIGHT",
+    "TIGHT",
+    "EIGHT",
+    "BOUND",
+    "FOUND",
+    "HOUND",
+    "POUND",
+    "ROUND",
+    "SOUND",
+    "BATCH",
+    "CATCH",
+    "HATCH",
+    "MATCH",
+    "PATCH",
+    "WATCH"
+  ]
+}

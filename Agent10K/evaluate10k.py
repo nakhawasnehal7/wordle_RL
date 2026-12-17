@@ -1,6 +1,12 @@
 """Paired evaluation on the 10,000-word pool + an automatic 'which one is better' verdict."""
+
+import sys
+from pathlib import Path
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import numpy as np, pandas as pd
-from wordle10k import play_game
+from Agent10K.wordle10k import play_game
 
 
 def wilson(k, n, z=1.96):
@@ -31,9 +37,13 @@ def evaluate(env, agents, words, limits=None, progress=None):
 
 def summarize(results, train_times=None):
     """Returns (table, verdict_text, details). 'Common words' = the words EVERY player was tested on, so the numbers are paired."""
+    if not results or any(not gs for gs in results.values()):
+        raise ValueError("Every player must have at least one evaluation game")
     names = list(results)
     by_word = {n: {g["secret"]: g for g in gs} for n, gs in results.items()}
     common = set.intersection(*[set(d) for d in by_word.values()])
+    if not common:
+        raise ValueError("Players must have common evaluation words")
     shared_wins = {w for w in common if all(by_word[n][w]["won"] for n in names)}
     rows, det = [], {}
     for n in names:
@@ -52,7 +62,8 @@ def summarize(results, train_times=None):
                      "Mean guesses on shared wins": f"{det[n]['turns']:.2f}",
                      "Mean return (common)": f"{det[n]['ret']:.2f}",
                      "Training time (s)": f"{tt:.1f}" if tt else "— (not trained)",
-                     "Decision time (ms, median)": f"{np.median([t for g in own for t in g['times']])*1e3:.2f}"})
+                     "Selection time (ms, median)": f"{np.median([t for g in com for t in g['times']])*1e3:.2f}",
+                     "End-to-end turn (ms, median)": f"{np.median([t for g in com for t in g.get('end_to_end_turn_times', [])])*1e3:.2f}"})
     table = pd.DataFrame(rows).set_index("Player")
     return table, verdict(det, len(common), len(shared_wins)), det
 
@@ -62,13 +73,9 @@ def verdict(det, n_common, n_shared):
     best = max(names, key=lambda n: det[n]["ret"])
     fewest = min((n for n in names if not np.isnan(det[n]["turns"])), key=lambda n: det[n]["turns"], default=None)
     top_win = max(names, key=lambda n: det[n]["win"])
-    lines = [f"**Best overall (highest mean return, the RL objective): {best}**",
+    lines = [f"**Highest observed mean return (the RL objective): {best}**",
              f"Highest win rate: {top_win} ({100*det[top_win]['win']:.1f}%).  "
              + (f"Fewest guesses on the {n_shared} shared wins: {fewest} ({det[fewest]['turns']:.2f})." if fewest else "")]
-    ranked = sorted(names, key=lambda n: -det[n]["ret"])
-    if len(ranked) > 1:
-        a, b = ranked[0], ranked[1]
-        overlap = det[a]["ci"][0] <= det[b]["ci"][1] and det[b]["ci"][0] <= det[a]["ci"][1]
-        lines.append(f"{a} vs {b}: win-rate 95% intervals " + ("**overlap**, so the win-rate gap is not statistically clear on "
-                     f"{n_common} words (test more words)." if overlap else f"**do not overlap**, so {a} is reliably ahead on {n_common} words."))
+    lines.append("Win-rate intervals are descriptive; interval overlap is not a paired significance test. "
+                 "No statistical superiority claim is made. Timing excludes model loading; end-to-end turns include observation preparation and game updates.")
     return "\n\n".join(lines)

@@ -109,6 +109,7 @@ class QwenPlayer:
         import torch
         from transformers import AutoTokenizer, AutoModelForCausalLM
         self.torch = torch
+        self.model_id = model_id
         self.labels = list("ABCDEFGHIJKLMNOPQRSTUVWXYZ")[:len(sim.guess_list)]
         self.word2label = dict(zip(sim.guess_list, self.labels))
         self.label2word = {l: w for w, l in self.word2label.items()}

@@ -1,4 +1,10 @@
 """Wordle game engine: words, feedback, simulator, game loop."""
+
+import sys
+from pathlib import Path
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import os, time
 from collections import Counter
 
@@ -30,7 +36,7 @@ def load_dictionary():
     """Big word lists bundled in data/: (common answers, all valid guesses). Falls back to the small set if missing."""
     d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
     try:
-        rd = lambda f: [w.strip().upper() for w in open(os.path.join(d, f)) if len(w.strip()) == 5]
+        rd = lambda f: [w.strip().upper() for w in Path(d, f).read_text(encoding="utf-8").splitlines() if len(w.strip()) == 5]
         answers, valid = rd("answers.txt"), rd("valid_guesses.txt")
         return answers, sorted(set(valid) | set(answers))
     except OSError:
@@ -99,12 +105,16 @@ def classic_sim():
 def play_game(player, sim, secret):
     """Play one full game; records guesses, feedback, candidates left and per-guess decision time."""
     sim.reset(secret)
-    rec = dict(secret=secret, guesses=[], patterns=[], left_after=[], times=[])
+    rec = dict(secret=secret, guesses=[], patterns=[], left_after=[], times=[], end_to_end_turn_times=[], ret=0)
+    game_start = time.perf_counter()
     while not sim.done:
         t0 = time.perf_counter()
         guess = player.act(sim)
         rec["times"].append(time.perf_counter() - t0)
-        pattern, _, _ = sim.step(guess)
+        pattern, reward, _ = sim.step(guess)
+        rec["ret"] += reward
+        rec["end_to_end_turn_times"].append(time.perf_counter() - t0)
         rec["guesses"].append(guess); rec["patterns"].append(pattern); rec["left_after"].append(len(sim.candidates))
     rec["won"], rec["turns"] = sim.won, len(rec["guesses"])
+    rec["game_seconds"] = time.perf_counter() - game_start
     return rec

@@ -1,62 +1,88 @@
-# Wordle: Reinforcement Learning vs. a Frozen LLM (CS 541A)
+# Wordle: reinforcement learning versus a frozen LLM
 
-Does practice (Q-learning) beat a frozen language model (Qwen2.5-0.5B) at Wordle? Entropy search is the heuristic reference.
+This project compares Q-learning, PPO, REINFORCE, entropy search, and frozen Qwen2.5-0.5B-Instruct. The primary study has 20 target answers and six extra legal probe words. The extension uses a 10,000-word bank and a shortlist of up to 20 actions. Training and evaluation reuse their respective word banks; these experiments do not establish held-out transfer.
 
-## Run
-    pip install -r requirements.txt
-    python train.py --episodes 50000          # CLI: train 3 seeds, evaluate, save q_table.pkl
-    streamlit run app.py                      # UI: play, watch the AIs, train & evaluate
+## Install
 
-Optional Qwen: `pip install torch transformers accelerate`, then tick the sidebar box in the app or run `python train.py --qwen`.
+Open a terminal in this folder. The lightweight implementation was checked with Python 3.14. Python 3.11–3.13 may be preferable for optional PyTorch/Qwen compatibility, but those environments require separate validation. Create and activate a virtual environment:
 
-## Value-based vs policy-based RL
-    python policy_gradient.py   # gradient check of the hand-written backprop
-    python compare_rl.py        # trains Q-learning, REINFORCE, PPO on 3 seeds and compares them
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-tested.txt
+```
 
-## Game modes (Play tab)
-* **Classic (full dictionary)**: real Wordle. Type any valid 5-letter word and press Enter; 6-row board + keyboard colors; Entropy hints.
-* **Research set**: the proposal's 20 answers + 6 probes (the setup used to compare Entropy / Q-learning / Qwen).
+On macOS/Linux, activate with `source .venv/bin/activate`. `requirements-tested.txt` pins the lightweight package versions used for validation. `requirements.txt` provides flexible versions instead. Optional Qwen dependencies:
 
-## Files
-| File | Purpose |
-|---|---|
-| core.py | words, Wordle feedback, simulator, game loop |
-| players.py | EntropyPlayer, QLearningPlayer (RL), QwenPlayer (frozen LLM) |
-| evaluate.py | paired evaluation + metrics (win rate, shared-win turns, timing) |
-| train.py | command-line training/evaluation |
-| policy_gradient.py | policy-based RL: NumPy policy network trained with REINFORCE and PPO (no PyTorch needed) |
-| compare_rl.py | Q-learning (value-based) vs REINFORCE vs PPO (policy-based), table + rl_comparison.png |
-| app.py | Streamlit UI |
-| data/answers.txt | 2,500 common words (possible secrets in Classic mode) |
-| data/valid_guesses.txt | ~15,000 accepted guesses |
+```powershell
+python -m pip install -r requirements-llm.txt
+```
 
-## Notebook
-`Wordle_LLM_vs_Qlearning.ipynb` is the report-style version of the same experiment (open in Jupyter / VS Code / Colab).
+Qwen needs downloadable pretrained weights and substantial CPU inference time. Its dependencies were not validated in the lightweight clean-environment check; each Qwen run records the versions actually used. No Hugging Face token is required for the public model, though anonymous download rate limits can apply.
 
-## NEW: 10,000-word training with live UI
-    streamlit run app_10k.py          # live training dashboard, comparison, side-by-side replay
-    python train_10k.py               # same experiment without the UI (10,000 games, prints the comparison table)
-    python train_10k.py --qwen        # also evaluate frozen Qwen (pip install torch transformers accelerate)
+## Primary 20-answer experiment
 
-* **Pool**: 10,000 words = the 2,500 common answers + 7,500 random extra words from valid_guesses.txt. Every word is a possible secret *and* a legal guess.
-* **Training**: 10,000 games, each word is the secret exactly once. Value-based and policy-based agents see the same words in the same order.
-* **Why not a Q-table?** The old state ("exact set of remaining words") cannot exist for 10,000 words. All agents instead choose from a shortlist of 20 guesses
-  (14 remaining answers + 6 informative probes) described by 7 features (information gain, win chance, ...).
-  - Value-based = Q-learning with linear function approximation, Q(s,a) = w . phi(s,a)
-  - Policy-based = softmax policy over the shortlist, PPO (default) or REINFORCE, NumPy MLP
-  - Qwen = frozen, picks a label A-T from the same shortlist (never trained; slow, so it is tested on a smaller word subset)
-  - Entropy search = reference line
-* **Verdict**: ranked by mean return (-1/guess, +10 win, -10 loss), with 95% win-rate intervals so you can see whether a gap is real.
+```powershell
+python train.py --episodes 50000 --seeds 0 1 2
+python Agent10K/compare_rl.py --seeds 0 1 2
+```
 
-| New file | Purpose |
-|---|---|
-| wordle10k.py | vectorised Wordle engine, 10K pool, shortlist + features (feedback verified identical to core.feedback) |
-| agents10k.py | ValueAgent, PolicyAgent, EntropyAgent, QwenAgent |
-| evaluate10k.py | paired evaluation, confidence intervals, verdict |
-| app_10k.py / train_10k.py | Streamlit UI / command line |
+The first command trains and evaluates tabular Q-learning with entropy as reference. The second trains Q-learning (50,000 games), REINFORCE (38,400 games) and PPO (19,200 games), then tests every frozen player on all 20 answers, saves per-seed checkpoints, and plots training curves. Use `--qwen` on either command to include frozen Qwen in the same evaluation. Different training budgets and encodings prevent a controlled sample-efficiency or algorithm-only interpretation.
 
-python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-python -m pip install transformers accelerate
+Quick integration run (not final benchmark settings):
 
-python train_10k.py
-python train_10k.py --qwen --qwen-words 50
+```powershell
+python Agent10K/compare_rl.py --seeds 0 --q-episodes 100 --ppo-iterations 2 --reinforce-iterations 2
+```
+
+## 10,000-word extension
+
+```powershell
+python Agent10K/train_10k.py --words 10000 --episodes 10000 --seed 0 --test-words 500 --qwen
+```
+
+With `--qwen`, all players now default to the same 500 secrets. Without `--qwen`, the command evaluates only Q-learning, PPO and entropy. `--eval-seed` defaults to 123. `--qwen-words 50` explicitly requests a smaller LLM subset; paired metrics then use only the shared 50 puzzles and must not be presented as a 500-puzzle four-player comparison.
+
+For a fast check:
+
+```powershell
+python Agent10K/train_10k.py --words 100 --episodes 128 --test-words 20
+```
+
+## Dashboard and inference
+
+```powershell
+python -m streamlit run Agent10K/app_10k.py
+python Infer/infer_10k.py --model results/YOUR_RUN/models/policy_ppo.pkl --secret CRANE
+python Infer/infer_10k.py --model results/YOUR_RUN/models/value_qlearning.pkl --solve
+```
+
+Replace `YOUR_RUN` with the generated extension run folder. The secret must belong to that run's pool. The dashboard allows Qwen to play the full evaluation count, warns about smaller subsets, and offers result/settings downloads. The inference script consumes extension checkpoints; primary policy checkpoints are pickled `PolicyPlayer` objects for Python evaluation. Load checkpoints only from trusted sources.
+
+## Saved evidence and timing
+
+Every CLI run creates a unique `results/` folder. Existing checkpoints, figures and results are not silently overwritten. Each evaluation bundle includes:
+
+- `games.json`: guesses, feedback, wins, turns, returns, and timing for each puzzle (and each primary seed).
+- `manifest.json`: settings, ordered evaluation words, source/data hashes, package versions, platform/CPU information, and Qwen model/quantization status when applicable.
+- `summary.csv` and `requirements-observed.txt`.
+- Trained checkpoints. Extension runs also include `pool_words.txt`; primary comparisons include the training figure.
+
+Selection time measures action selection. End-to-end turn time additionally includes observation/feature preparation and game updates, but excludes model loading and application/UI/network overhead. Extension timing summaries use the same common puzzles across players. Mean guesses on shared wins must always be reported with win rates; they exclude puzzles any compared player failed. Wilson intervals are descriptive, and the automatic verdict makes no statistical superiority claim.
+
+The existing `q_50k_qwen.pkl`, notebook, and root training image are retained as historical artifacts; they are not regenerated evidence for the new runs. In particular, the old notebook is a standalone experiment and is not the authoritative extension entry point. New results may differ from historical screenshots. Preserve run manifests and checkpoints before updating report tables.
+
+## Checks
+
+```powershell
+python -m unittest discover -s tests -v
+python Agent10K/policy_gradient.py
+```
+
+The tests check feedback, gradients, checkpoint replay, timing, frozen-policy evaluation and export integrity. All commands work from the repository root without a `PYTHONPATH` workaround. Scripts can also be launched as modules, e.g. `python -m Agent10K.train_10k --help`.
+
+The implementation uses standard Q-learning, REINFORCE and PPO methods; it does not implement an exact-search solver. The extension entropy reference uses sampled entropy plus a 0.3 candidate bonus. RL receives engineered information features while Qwen receives a text prompt, so shared legal actions do not imply identical representations.
+
+The validated primary benchmark is also included under `benchmark_results/primary_20/` so its evidence can be committed to GitHub. Other generated `results/` folders are ignored by Git by default; explicitly include any final extension evidence selected for submission.
+
+`requirements-lock-windows-py314.txt` contains the complete dependency snapshot from the successful fresh Windows/Python 3.14 installation. It can be installed instead of `requirements-tested.txt` on that platform. The fresh environment passed all six tests, all four CLI launch checks, the dashboard startup check, and `pip check`.

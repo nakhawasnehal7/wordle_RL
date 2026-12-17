@@ -2,15 +2,22 @@
 
     streamlit run app_10k.py
 """
+
+import sys
+from pathlib import Path
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import inspect, os, random, time
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import streamlit as st
 
-from wordle10k import Pool, WordleEnv, SecretStream, load_pool, play_game
-from agents10k import ValueAgent, PolicyAgent, EntropyAgent, QwenAgent
-from evaluate10k import evaluate, summarize
+from Agent10K.wordle10k import Pool, WordleEnv, SecretStream, load_pool, play_game
+from Agent10K.agents10k import ValueAgent, PolicyAgent, EntropyAgent, QwenAgent
+from Agent10K.evaluate10k import evaluate, summarize
+from experiment_io import new_run_dir, write_bundle
 
 st.set_page_config(page_title="Wordle 10K: Value vs Policy vs Qwen", page_icon="🟩", layout="wide")
 COL = {2: "#6aaa64", 1: "#c9b458", 0: "#787c7e"}
@@ -192,7 +199,9 @@ with tab_cmp:
         n_test = c1.slider("Test words (random from the pool)", 100, 2000, 500, step=100)
         use_ent = c2.checkbox("Include Entropy-search reference", True)
         use_qwen = c3.checkbox("Include frozen Qwen (needs torch + transformers)", False)
-        q_n = st.slider("Words Qwen plays (it is slow on CPU)", 10, 300, 50, step=10) if use_qwen else 0
+        q_n = st.slider("Words Qwen plays (full comparison uses all test words)", 10, n_test, n_test, step=10) if use_qwen else 0
+        if use_qwen and q_n < n_test:
+            st.warning("Qwen uses a smaller subset; paired metrics use only puzzles tested by every player.")
 
         if st.button("Run evaluation", type="primary"):
             players = {ag["value"].name: ag["value"], ag["policy"].name: ag["policy"]}
@@ -211,13 +220,30 @@ with tab_cmp:
             res = evaluate(WordleEnv(pool), players, words, limits, progress=lambda f, m: bar.progress(f, m))
             bar.empty()
             table, verdict, det = summarize(res, {ag[k].name: ag[k].train_time for k in ag})
-            st.session_state.eval = dict(table=table, verdict=verdict, det=det, n_pool=pool_n)
+            run_dir = new_run_dir("results", "dashboard")
+            settings = {"pool_size": pool_n, "test_words": n_test, "qwen_words": q_n,
+                        "evaluation_seed": 123,
+                        "learners": {k: {"seed": p.seed, "episodes": p.episodes,
+                            "algorithm": getattr(p, "algo", "Q-learning")} for k, p in ag.items()}}
+            write_bundle(run_dir, res, table, settings, players, [pool.words[i] for i in words])
+            (run_dir / "pool_words.txt").write_text("\n".join(pool.words) + "\n", encoding="utf-8")
+            for k, p in ag.items():
+                p.save(run_dir / f"{k}.pkl", pool_n)
+            st.session_state.eval = dict(table=table, verdict=verdict, det=det, n_pool=pool_n,
+                                         evidence_dir=str(run_dir))
 
         if "eval" in st.session_state:
             ev = st.session_state.eval
             st.success(ev["verdict"])
+            if "evidence_dir" in ev:
+                evidence = Path(ev["evidence_dir"])
+                st.caption(f"Evidence and checkpoints saved to {evidence}")
+                st.download_button("Download per-puzzle results", (evidence / "games.json").read_bytes(),
+                                   file_name="games.json", mime="application/json")
+                st.download_button("Download run settings", (evidence / "manifest.json").read_bytes(),
+                                   file_name="manifest.json", mime="application/json")
             #st.dataframe(ev["table"], width="stretch")
-            st.dataframe(ev["table"], use_container_width=True)
+            st.dataframe(ev["table"], width="stretch")
             det, names = ev["det"], list(ev["det"])
             palette = ["#8e6bbf" if n.startswith("Qwen") else "#e07b39" if n.startswith("Value") else
                        "#2a9d5c" if n.startswith("Policy") else "#4c78a8" for n in names]

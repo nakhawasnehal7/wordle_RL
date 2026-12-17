@@ -4,13 +4,19 @@ Why a new engine?  The 20-word research game can keep a Q-table keyed by "the ex
 words".  With 10,000 words that state space is astronomically large, so every agent here sees the
 game through a small, fixed-size *shortlist* of legal guesses, each described by a handful of numbers
 (information gain, win chance, ...).  Agents learn which kind of guess is worth playing, and that
-knowledge transfers to words they have never seen.
+representation can score different words; held-out transfer is not established by the fixed-bank experiment.
 
   * fb_codes   : fully vectorised Wordle feedback (verified against core.feedback)
   * Pool       : the word pool as numpy arrays
   * WordleEnv  : simulator (candidates, turns left, rewards -1/guess, +10 win, -10 loss)
   * observe()  : builds the shortlist + features every player decides from
 """
+
+import sys
+from pathlib import Path
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import os, time
 import numpy as np
 
@@ -27,7 +33,7 @@ POW3 = 3 ** np.arange(5)
 # ----------------------------------------------------------------------------- words
 def load_pool(n=10000, seed=0):
     """n words: all 2,500 common answers first, then random extras from the 14,947 valid guesses."""
-    rd = lambda f: [w.strip().upper() for w in open(os.path.join(HERE, "data", f)) if w.strip().isalpha() and len(w.strip()) == 5]
+    rd = lambda f: [w.strip().upper() for w in Path(HERE, "data", f).read_text(encoding="utf-8").splitlines() if w.strip().isalpha() and len(w.strip()) == 5]
     answers = list(dict.fromkeys(rd("answers.txt")))
     extra = sorted(set(rd("valid_guesses.txt")) - set(answers))
     rng = np.random.default_rng(seed)
@@ -156,15 +162,20 @@ def play_game(env, agent, secret, seed=0):
     """One full game with a frozen agent; records guesses, feedback and per-decision time."""
     env.reset(secret)
     rng = np.random.default_rng(seed * 1_000_003 + int(secret))
-    times = []
+    times, turn_times = [], []
+    game_start = time.perf_counter()
     while not env.done:
+        turn_start = time.perf_counter()
         obs = env.observe(rng)
         t0 = time.perf_counter()
         g = agent.act(env, obs)
         times.append(time.perf_counter() - t0)
         env.step(g)
+        turn_times.append(time.perf_counter() - turn_start)
     rec = env.record()
     rec["times"] = times
+    rec["end_to_end_turn_times"] = turn_times
+    rec["game_seconds"] = time.perf_counter() - game_start
     return rec
 
 

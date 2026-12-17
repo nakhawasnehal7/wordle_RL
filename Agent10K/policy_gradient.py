@@ -6,9 +6,15 @@ Pure NumPy (no PyTorch needed): a small MLP with hand-written backprop and Adam,
   policy -> 26 probabilities, one per legal guess (already-used guesses are masked out)
   critic -> V(s), only for PPO (baseline for the advantage)
 """
+
+import sys
+from pathlib import Path
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import time
 import numpy as np
-from core import WordleSim
+from Agent10K.core import WordleSim
 
 
 # ----------------------------------------------------------------- state encoding / masking

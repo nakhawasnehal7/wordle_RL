@@ -4,11 +4,17 @@
     python infer_10k.py --model models/value_qlearning.pkl               # random secret word
     python infer_10k.py --model models/policy_ppo.pkl --solve            # helper for a real Wordle game you are playing
 """
+
+import sys
+from pathlib import Path
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import argparse
 import random
 import numpy as np
-from wordle10k import Pool, WordleEnv, load_pool, play_game
-from agents10k import load_agent
+from Agent10K.wordle10k import Pool, WordleEnv, load_pool, play_game
+from Agent10K.agents10k import load_agent
 
 MARK = {2: "G", 1: "Y", 0: "-"}
 

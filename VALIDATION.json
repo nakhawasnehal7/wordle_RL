@@ -1,0 +1,48 @@
+{
+  "python": "3.14",
+  "automated_tests": 6,
+  "feedback_pairs": 59049,
+  "network_gradient_max_error": 2.130629006558138e-10,
+  "primary_training_seeds": [
+    0,
+    1,
+    2
+  ],
+  "primary_budget": {
+    "Q-learning": 50000,
+    "REINFORCE": 38400,
+    "PPO": 19200
+  },
+  "primary_wins": {
+    "Q-learning": [
+      20,
+      20,
+      20
+    ],
+    "PPO": [
+      20,
+      20,
+      20
+    ],
+    "REINFORCE": [
+      18,
+      18,
+      17
+    ],
+    "Entropy": [
+      20
+    ]
+  },
+  "cli_help_checks": [
+    "train.py",
+    "Agent10K/train_10k.py",
+    "Agent10K/compare_rl.py",
+    "Infer/infer_10k.py"
+  ],
+  "checkpoint_replay": "passed",
+  "dashboard_500_word_control": "passed",
+  "dashboard_500_puzzle_non_LLM_export": "passed (1000-word pool, 64 training games per learner; smoke only)",
+  "full_Qwen_500_puzzle_run": "not repeated",
+  "clean_environment": "passed: fresh Windows/Python 3.14 environment, pinned top-level dependencies installed, six tests, four CLI help checks, dashboard startup, pip check",
+  "primary_optional_qwen_cli_bookkeeping": "passed with stub LLM; real Qwen inference was not tested"
+}

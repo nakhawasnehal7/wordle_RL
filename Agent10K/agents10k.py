@@ -8,10 +8,16 @@
 Training is written as a generator: every `tick` episodes it yields a dict of live statistics, so the
 Streamlit UI can redraw while the agents learn.
 """
+
+import sys
+from pathlib import Path
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import pickle, platform, time, warnings
 import numpy as np
-from wordle10k import WordleEnv, K, PHI_DIM
-from policy_gradient import MLP, Adam, masked_softmax, entropy_grad, returns_to_go
+from Agent10K.wordle10k import WordleEnv, K, PHI_DIM
+from Agent10K.policy_gradient import MLP, Adam, masked_softmax, entropy_grad, returns_to_go
 
 
 def _stats(env, wins, turns_won, rets, n_done, extra, t_train):
@@ -217,6 +223,7 @@ class QwenAgent:
         import torch
         from transformers import AutoTokenizer, AutoModelForCausalLM
         self.torch, self.pool = torch, pool
+        self.model_id = model_id
         self.tok = AutoTokenizer.from_pretrained(model_id)
         self.model = AutoModelForCausalLM.from_pretrained(model_id, torch_dtype=torch.float32).eval()
         for p in self.model.parameters():
